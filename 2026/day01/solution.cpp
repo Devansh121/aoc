@@ -26,17 +26,25 @@ int main(int argc, char** argv) {
 
     using P = pair<int, ll>;
     priority_queue<P, vector<P>, greater<P>> top;
+    priority_queue<P> bottom;
 
     for (auto& [id, c] : count) {
         top.push({c, id});  if (top.size() > 3) top.pop();
+        bottom.push({c, id}); if (bottom.size() > 3) bottom.pop();
     }
 
     ll product_p1 = 1;
+    ll product_p2 = 1;
 
     while (!top.empty()){
         product_p1 *= top.top().second;
         top.pop();
     }
+    while(!bottom.empty()){
+        product_p2 *= bottom.top().second;
+        bottom.pop();
+    }
 
     cout << "product part 1: " << product_p1 << "\n";
+    cout << "product part 2: " << product_p2 << "\n";
 }
