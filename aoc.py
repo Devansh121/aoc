@@ -51,11 +51,23 @@ def day_dir(year: int, day: int) -> Path:
     return ROOT / str(year) / f"day{day:02d}"
 
 
+def check_unlocked(year: int, day: int) -> None:
+    # Puzzles unlock at midnight US Eastern (05:00 UTC). AoC asks people not to
+    # request inputs early, so refuse locally instead of hitting the server.
+    unlock = datetime.datetime(year, 12, day, 5, 0, tzinfo=datetime.timezone.utc)
+    left = unlock - datetime.datetime.now(datetime.timezone.utc)
+    if left.total_seconds() > 0:
+        local = unlock.astimezone().strftime("%b %d %H:%M %Z")
+        h, rem = divmod(int(left.total_seconds()), 3600)
+        sys.exit(f"Day {day} unlocks {local} (in {h}h {rem // 60}m). Run fetch {day} then.")
+
+
 def fetch(year: int, day: int, force: bool = False) -> None:
     out = day_dir(year, day) / "input.txt"
     if out.exists() and not force:
         print(f"{out.relative_to(ROOT)} already exists (cached, not re-downloading)")
         return
+    check_unlocked(year, day)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(request(f"https://adventofcode.com/{year}/day/{day}/input"))
     print(f"wrote {out.relative_to(ROOT)}")
