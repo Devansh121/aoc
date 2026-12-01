@@ -24,7 +24,22 @@ ll part1(const vector<string>& lines) {
 }
 
 ll part2(const vector<string>& lines) {
-    return 0;
+    int position = 50;
+    ll count_zeros = 0;
+
+    for(const string& line : lines ){
+        if (line.empty()) continue;
+        int current_distance = stoi(line.substr(1));
+        if(line[0] == 'R'){
+            count_zeros += (position + current_distance) / 100;
+            position = (position + current_distance)%100;
+        }else {
+            if (position == 0) count_zeros += current_distance / 100;
+            else if (current_distance >= position) count_zeros += (current_distance - position)/100 + 1;
+            position = ((position - current_distance)%100 + 100)%100;
+        }
+    }
+    return count_zeros;
 }
 
 int main(int argc, char** argv) {
