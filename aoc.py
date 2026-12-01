@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tiny Advent of Code helper (stdlib only).
 
-  ./aoc.py new 1            scaffold YEAR/day01/ and download the input
+  ./aoc.py new 1 [-l cpp]   scaffold YEAR/day01/ (python or cpp) and download the input
   ./aoc.py fetch 1          (re)download the input
   ./aoc.py run 1 [-e]       run the solution on input.txt (or example.txt with -e)
   ./aoc.py submit 1 2 1234  submit answer 1234 for day 1 part 2
@@ -61,12 +61,15 @@ def fetch(year: int, day: int, force: bool = False) -> None:
     print(f"wrote {out.relative_to(ROOT)}")
 
 
-def new(year: int, day: int) -> None:
+EXT = {"py": "py", "python": "py", "cpp": "cpp", "c++": "cpp"}
+
+
+def new(year: int, day: int, lang: str) -> None:
     d = day_dir(year, day)
     d.mkdir(parents=True, exist_ok=True)
-    sol = d / "solution.py"
+    sol = d / f"solution.{EXT[lang]}"
     if not sol.exists():
-        tpl = (ROOT / "templates/solution.py").read_text()
+        tpl = (ROOT / f"templates/solution.{EXT[lang]}").read_text()
         sol.write_text(tpl.replace("{year}", str(year)).replace("{day}", str(day)))
         (d / "example.txt").touch()
         print(f"created {sol.relative_to(ROOT)} and example.txt")
@@ -74,10 +77,21 @@ def new(year: int, day: int) -> None:
 
 
 def run(year: int, day: int, example: bool) -> None:
-    sol = day_dir(year, day) / "solution.py"
-    if not sol.exists():
-        sys.exit(f"{sol.relative_to(ROOT)} missing; run ./aoc.py new {day}")
-    subprocess.run([sys.executable, str(sol), "example.txt" if example else "input.txt"])
+    d = day_dir(year, day)
+    inp = "example.txt" if example else "input.txt"
+    cpp, py = d / "solution.cpp", d / "solution.py"
+    if cpp.exists():
+        exe = d / ".build" / "solution"
+        exe.parent.mkdir(exist_ok=True)
+        if not exe.exists() or exe.stat().st_mtime < cpp.stat().st_mtime:
+            cc = subprocess.run(["g++", "-std=c++20", "-O2", "-Wall", "-o", str(exe), str(cpp)])
+            if cc.returncode:
+                sys.exit("compile failed")
+        subprocess.run([str(exe), str(d / inp)])
+    elif py.exists():
+        subprocess.run([sys.executable, str(py), inp])
+    else:
+        sys.exit(f"no solution in {d.relative_to(ROOT)}; run ./aoc.py new {day}")
 
 
 def submit(year: int, day: int, part: int, answer: str) -> None:
@@ -96,6 +110,8 @@ def main() -> None:
     for name in ("new", "fetch", "run"):
         s = sub.add_parser(name)
         s.add_argument("day", type=int)
+        if name == "new":
+            s.add_argument("-l", "--lang", choices=sorted(EXT), default="py")
         if name == "fetch":
             s.add_argument("-f", "--force", action="store_true")
         if name == "run":
@@ -107,7 +123,7 @@ def main() -> None:
     a = p.parse_args()
 
     if a.cmd == "new":
-        new(a.year, a.day)
+        new(a.year, a.day, a.lang)
     elif a.cmd == "fetch":
         fetch(a.year, a.day, a.force)
     elif a.cmd == "run":
