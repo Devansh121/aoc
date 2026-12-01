@@ -1,0 +1,5 @@
+# AoC asks people not to publish their puzzle inputs.
+input.txt
+.session
+__pycache__/
+.cache/
