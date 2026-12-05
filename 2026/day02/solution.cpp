@@ -29,7 +29,29 @@ ll part1(const vector<string>& lines) {
 }
 
 ll part2(const vector<string>& lines) {
-    return 0;
+    const string colours = "roygbv";
+    ll cnt[6]={};
+    
+    for (const string& line : lines ){
+        for (char ch : line ){
+            size_t c = colours.find(ch);
+            if (c != string::npos) cnt[c]++;
+        }
+    }
+    
+    const int order[6] = {0, 5, 4, 3, 2, 1};
+    int prev = 0;
+    ll total = 0;
+
+    for (int c: order){
+        if (cnt[c] == 0) continue;
+        int first = (c - prev + 6) % 6;
+        if (first == 0) first = 6;
+        total += first + 6 * (cnt[c] - 1);
+        prev = c;
+    }
+
+    return total;
 }
 
 int main(int argc, char** argv) {
